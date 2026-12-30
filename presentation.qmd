@@ -1,0 +1,333 @@
+---
+title: "Inflation Dynamics and Relative Price Dispersion in South Africa"
+subtitle: "Implications for Optimal Inflation Targeting"
+date: "15 January 2027"
+date-format: "D MMMM YYYY"
+format:
+  beamer:
+    aspectratio: 141
+    slide-level: 2
+    suppress-bibliography: true
+    section-titles: false
+    number-sections: false
+    theme: "CambridgeUS"
+    fonttheme: "structurebold"
+    colortheme: "dolphin"
+    header-includes:
+      - \setbeamertemplate{items}[circle]
+      - \usepackage{setspace}
+      - \usepackage{booktabs}
+      - \usepackage{amsmath}
+      - \setbeamerfont{title}{size=\Large}
+      - \setbeamerfont{author}{size=\large}
+      - \setbeamerfont{subtitle}{size=\large}
+      - \setbeamerfont{institute}{size=\small}
+      - \setbeamerfont{date}{size=\small}
+      - \useoutertheme[footline=authorinstitute,subsection=false]{miniframes}
+      - \setbeamerfont{section in head/foot}{size=\tiny}
+      - \setbeamersize{mini frame size=.08cm, mini frame offset=.02cm}
+      - \setbeamersize{text margin left=0.6cm, text margin right=0.6cm}
+      - \definecolor{UBCblue}{rgb}{0.04706, 0.13725, 0.26667}
+      - \usecolortheme[named=UBCblue]{structure}
+      - \setbeamertemplate{frametitle}[default][center]
+      - \setbeamerfont{frametitle}{size=\large}
+      - \setbeamertemplate{frame numbering}{}
+      - \usepackage{appendixnumberbeamer}
+      - \let\oldsection\section
+      - \renewcommand{\section}{\ifnum\value{section}=5 \appendix\fi\oldsection}
+      - \usepackage{tikz}
+      - \definecolor{TitleAccent}{RGB}{201,162,39}
+      - |
+        \setbeamertemplate{title page}{%
+          % Title slide: no navigation header or footer
+          \setbeamertemplate{headline}{}%
+          \setbeamertemplate{footline}{}%
+          \begin{tikzpicture}[remember picture, overlay]
+            % Navy banner with a gold rule underneath
+            \fill[UBCblue] (current page.north west) rectangle ++(\paperwidth,-0.58\paperheight);
+            \fill[TitleAccent] ([yshift=-0.58\paperheight]current page.north west) rectangle ++(\paperwidth,-0.014\paperheight);
+            % Title and subtitle (event) inside the banner
+            \node[anchor=south west, text width=0.84\paperwidth, align=left, text=white, inner sep=0pt]
+              at ([xshift=0.08\paperwidth, yshift=-0.46\paperheight]current page.north west)
+              {\hyphenpenalty=10000\exhyphenpenalty=10000\fontsize{21}{26}\selectfont\bfseries\inserttitle\par};
+            \node[anchor=north west, text width=0.84\paperwidth, align=left, text=TitleAccent, inner sep=0pt]
+              at ([xshift=0.08\paperwidth, yshift=-0.49\paperheight]current page.north west)
+              {\fontsize{12}{15}\selectfont\insertsubtitle\par};
+            % Authors, institute and date below the banner
+            \node[anchor=north west, text width=0.84\paperwidth, align=left, text=UBCblue, inner sep=0pt]
+              at ([xshift=0.08\paperwidth, yshift=-0.66\paperheight]current page.north west)
+              {{\renewcommand{\and}{\hspace{1.2em}\textcolor{TitleAccent}{\textbullet}\hspace{1.2em}}%
+                \fontsize{14}{18}\selectfont\bfseries\insertauthor\par}
+               \vspace{0.6em}
+               {\fontsize{11}{14}\selectfont\insertinstitute\par}
+               \vspace{0.3em}
+               {\fontsize{10}{13}\selectfont\color{gray}\insertdate\par}};
+            <!-- % SARB logo, right of the author block -->
+            <!-- \node[anchor=north east, inner sep=0pt] -->
+            <!--   at ([xshift=-0.08\paperwidth, yshift=-0.655\paperheight]current page.north east) -->
+            <!--   {\includegraphics[width=0.17\paperwidth]{sarb_logo.png}}; -->
+            % Disclaimer at the bottom of the slide
+            \node[anchor=south west, text width=0.84\paperwidth, align=left, text=gray, inner sep=0pt]
+              at ([xshift=0.08\paperwidth, yshift=0.085\paperheight]current page.south west)
+              {\fontsize{8}{10}\selectfont\itshape The views expressed here are our own and not those of the South African Reserve Bank.\par};
+          \end{tikzpicture}%
+        }
+    institute: "\\inst{1}National Treasury, \\inst{2}South African Reserve Bank"
+author: "Keagile Lesame\\inst{1} and Xolani Sibande\\inst{2}"
+bibliography: references.bib
+link-citations: false
+---
+
+```{r setup}
+#| include: false
+options(scipen = 999)
+knitr::opts_chunk$set(
+  echo = FALSE,
+  warning = FALSE,
+  message = FALSE,
+  dpi = 300,
+  fig.width = 11,
+  fig.height = 6.2,
+  # Both dimensions are passed to pandoc, whose Beamer template applies
+  # keepaspectratio, so every figure is scaled to fit the frame without
+  # being cut off at the bottom.
+  out.width = "100%",
+  out.height = "78%",
+  fig.align = "center"
+)
+
+library(tidyverse)
+library(patchwork)
+library(here)
+library(kableExtra)
+library(magick)
+library(PNWColors)
+library(lubridate)
+
+source(here("Functions", "img_to_plot.R"))
+source(here("Functions", "base_regression_table_beamer.R"))
+
+regressions <- read_rds(here("Outputs", "artifacts_base_regression.rds"))
+dcc_results <- read_rds(here("Outputs", "artifacts_dcc.rds"))
+
+rpd_measures <- read_rds(here("Outputs", "artifacts_rpd_measures.rds"))
+qqr_results <- read_rds(here("Outputs", "artifacts_quant_reg.rds"))
+```
+
+# Motivation
+
+## Why relative price dispersion matters
+
+- Inflation distorts relative prices, which misallocates resources and lowers real activity
+- Evidence for South Africa is limited, and the target has moved from the 3-6 per cent range to the 4.5 per cent midpoint (2017) and a 3 per cent point target (2025)
+- Menu cost models predict a positive, roughly linear link between inflation and RPD
+- Signal extraction and monetary search models predict a U-shape, so RPD can be minimised at a non-zero inflation rate
+- Policy question is whether a lower target is costly in terms of relative price distortions
+
+## Contribution
+
+- Sample of 2009 to 2025 covers the move towards lower targets within an established inflation targeting framework
+- Single expenditure-weighted RPD measure across 45 CPI categories
+- Expected and unexpected inflation tested within a semi-parametric framework
+- Quantile-on-quantile regression applied to the inflation-RPD nexus for the first time
+- Robustness through bootstrap bands, exchange rate and oil controls, core RPD and time-varying Granger causality
+
+# Data and methodology
+
+## Data and RPD measure
+
+- Monthly CPI inflation for 45 categories, January 2009 to November 2025 (Stats SA)
+- RPD is the expenditure-weighted dispersion of category inflation around headline inflation
+
+$$RPD_{t} = \sqrt{\sum_{i=1}^{n}\omega_{i}(\pi_{i,t} - \pi_{t})^2}$$ {#eq-pres_rpd}
+
+- Samples are the full period, pre-2017 and post-2017 (informal midpoint target from July 2017)
+
+## Conceptual link to Lucas supply curve
+
+- The weight on the mean price level is the share of price variation attributed to aggregate rather than relative movements
+
+$$\theta = \frac{\tau^2}{\sigma^2 + \tau^2}$$ {#eq-pres_theta}
+
+- Dispersion $\tau^2$ is the theoretical counterpart of RPD
+- Output responds to price surprises, which motivates the split into expected and unexpected inflation
+
+## Estimation strategy
+
+- Baseline and rolling regressions with three lags of RPD and structural break dummies
+- Semi-parametric model, where the RPD-minimising inflation rate is the minimum of $f(\pi_t)$
+
+$$RPD_t = f(\pi_t) + \sum_{h=1}^{3}\phi_h RPD_{t-h} + \epsilon_t$$ {#eq-pres_semi}
+
+- Expected and unexpected inflation, with expectations from an ARMA forecast
+
+$$RPD_t = \alpha + \beta_0 EIN_t + \beta_1 UIN_t + g(UIN_t) + \sum_{k=1}^{3}\phi_k RPD_{t-k} + \epsilon_t$$ {#eq-pres_unexpected}
+
+## Estimation strategy continued
+
+- Quantile-on-quantile regression to capture state-dependent effects
+- Time-varying Granger causality to allow for joint determination of inflation and RPD
+- Bandwidths chosen by cross-validation, with Gaussian and Epanechnikov kernels
+- Pairs bootstrap with 500 replications for confidence bands
+
+# Results
+
+## RPD follows headline inflation
+
+```{r}
+#| fig-width: 8
+#| fig-height: 3.5
+
+rpd_measures |>
+  pluck(2)
+```
+
+- RPD rises in inflation shocks, such as COVID-19, and otherwise settles at a steady level
+
+## RPD is non-linear in inflation
+
+```{r}
+#| fig-width: 7
+#| fig-height: 3.6
+
+rpd_measures |>
+  pluck(1) |>
+  mutate(policy_2017_dum = if_else(Date >= ymd("2017-07-01"), 1, 0)) |>
+  ggplot(aes(x = headline_inflation, y = rpd, color = factor(policy_2017_dum))) +
+  geom_point(size = 0.8) +
+  geom_smooth(method = "lm", formula = y ~ poly(x, 2), se = FALSE, linewidth = 0.6) +
+  labs(y = "RPD", x = "Headline inflation (%)", color = "Period") +
+  scale_color_manual(
+    values = pnw_palette("Winter", 2),
+    labels = c("Before Jul 2017", "After Jul 2017")
+  ) +
+  theme_minimal() +
+  theme(legend.position = "bottom", panel.grid = element_blank())
+```
+
+- The minimum of the fitted quadratic is lower after 2017
+
+## Parametric models are too restrictive
+
+- A global quadratic is mostly insignificant in the presence of break dummies
+- Rolling and recursive estimates show a time-varying relationship, with a mostly positive response of RPD to inflation
+- Conflicting stationarity tests and the BDS test point to non-linearity
+- This motivates the semi-parametric approach
+
+## RPD-minimising inflation shifts left
+
+```{r}
+#| fig-width: 11
+#| fig-height: 3.6
+
+img_to_plot(here("Outputs/non_linear/h_pre_gaussian_eq10_corrected.png"), "Pre-2017") +
+  img_to_plot(here("Outputs/non_linear/h_post_gaussian_eq10_corrected.png"), "Post-2017")
+```
+
+- RPD is lowest at about 5 per cent before 2017 and about 3.5 per cent after 2017
+- Results are similar across Gaussian and Epanechnikov kernels
+
+## Bootstrap bands confirm the rise above the turning point
+
+```{r}
+#| fig-width: 11
+#| fig-height: 3.4
+
+img_to_plot(here("Outputs/confidence/Figure5_bands_full.png"), "Full sample") +
+  img_to_plot(here("Outputs/confidence/Figure5_bands_pre.png"), "Pre-2017") +
+  img_to_plot(here("Outputs/confidence/Figure5_bands_post.png"), "Post-2017")
+```
+
+- The marginal effect is significantly positive above about 4 per cent after 2017 and about 6 per cent before 2017
+- It is not significantly negative anywhere, so the location of the minimum is less precise
+
+## Unexpected inflation
+
+```{r}
+#| fig-width: 11
+#| fig-height: 3.6
+
+img_to_plot(here("Outputs/unexpected/full_gaussian_eq14_corrected.png"), "Full sample") +
+  img_to_plot(here("Outputs/unexpected/pre_gaussian_eq14_corrected.png"), "Pre-2017")
+```
+
+- Before 2017 the response is U-shaped and roughly symmetric, as signal extraction models predict
+- After 2017 there is no detectable effect of surprises, while expected inflation becomes significant, which points to the menu cost channel
+
+# Robustness
+
+## Quantile-on-quantile regressions
+
+```{r}
+#| fig-width: 11
+#| fig-height: 4.2
+
+theme_qqr <- theme(
+  plot.title = element_text(size = 10, hjust = 0.5, face = "bold"),
+  legend.position = "bottom"
+)
+
+(qqr_results[[3]] + labs(title = "Full sample") + theme_qqr) |
+  (qqr_results[[4]] + labs(title = "Pre-2017") + theme_qqr) |
+  (qqr_results[[5]] + labs(title = "Post-2017") + theme_qqr)
+```
+
+- Effects are largest at high inflation quantiles and muted at low quantiles
+- After 2017 the relationship is driven almost entirely by tail inflation events
+
+## Other robustness checks
+
+- Exchange rate and oil price controls leave turning points essentially unchanged
+- Core RPD, excluding food and energy, shows non-linearity and a pre-2017 minimum of about 5 per cent
+- Wald tests do not reject symmetry of positive and negative surprises
+- Time-varying Granger causality shows a relationship that evolves over time, with periods of bidirectional causality
+
+# Conclusions
+
+## Conclusions
+
+- The inflation-RPD relationship is non-linear and regime dependent
+- RPD is lowest at about 5 per cent before 2017 and about 3.5 per cent after 2017
+- Inflation at the former 4.5 per cent midpoint lies where RPD rises with inflation, so a 3 per cent target should not raise distortions
+- Caveats include few observations below the turning points, large common shocks after 2017, and the fact that RPD is only one of several costs of inflation
+- Future work should use product-level microdata and structural models of welfare
+
+## Thank You! {.center}
+
+xolani.sibande@resbank.co.za
+
+# Appendix
+
+## Backup, baseline regressions
+
+```{r}
+#| results: asis
+
+base_regression_table_beamer(regressions)
+```
+
+- The dependent variable is log RPD, with three lags of RPD and structural break dummies
+
+## Backup, Granger causality for headline inflation
+
+```{r}
+#| fig-width: 8
+#| fig-height: 3.5
+
+dcc_results |>
+  pluck(1)
+```
+
+- Time-varying bidirectional causality between headline inflation and RPD
+
+## Backup, Granger causality for unexpected inflation
+
+```{r}
+#| fig-width: 8
+#| fig-height: 3.5
+
+dcc_results |>
+  pluck(2)
+```
+
+- After 2017 the causal pattern is dominated by large and persistent common shocks
